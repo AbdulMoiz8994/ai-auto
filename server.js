@@ -54,6 +54,46 @@ app.post("/filter-heygen", async (req, res) => {
   }
 });
 
+
+app.post("/filter-voice", async (req, res) => {
+  try {
+    const { voice_name } = req.body;
+    if (!voice_name) {
+      return res.status(400).json({ status: 400, message: "voice_name is required" });
+    }
+
+    const apiKey = process.env.HEYGEN_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({ status: 500, message: "HEYGEN_API_KEY not set in environment" });
+    }
+
+    const response = await fetch("https://api.heygen.com/v2/voices", {
+      method: "GET",
+      headers: {
+        "Accept": "application/json",
+        "x-api-key": apiKey,
+      },
+    });
+
+    if (!response.ok) {
+      const errorData = await response.text();
+      return res.status(response.status).json({ status: response.status, message: errorData });
+    }
+
+    const data = await response.json();
+    const voices = data?.data?.voices || [];
+    const found = voices.find(v => v.name === voice_name);
+    if (!found) {
+      return res.status(404).json({ status: 404, message: "Voice not found" });
+    }
+    return res.json({ voice_id: found.voice_id });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ status: 500, message: err.message });
+  }
+});
+
+
 app.use((req, res) => {
     res.status(404).send("Route not found");
 });
